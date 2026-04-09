@@ -1,0 +1,6 @@
+.env
+.agent.log
+.agent.pid
+.foundry-agent.json
+__pycache__/
+.foundry/

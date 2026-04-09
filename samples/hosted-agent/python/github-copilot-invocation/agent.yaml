@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/microsoft/AgentSchema/refs/heads/main/schemas/v1.0/ContainerAgent.yaml
+
+kind: hosted
+name: {{AgentName}}
+description: >
+  GitHub Copilot SDK agent with skills, hosted on Foundry
+  via the invocations protocol.
+protocols:
+  - protocol: invocations
+    version: v0.0.1
+metadata:
+  authors:
+    - Microsoft
+  tags:
+    - Azure AI AgentServer
+    - GitHub Copilot
+environment_variables:
+  - name: GITHUB_TOKEN
+    value: ${GITHUB_TOKEN}
+dockerfile_path: Dockerfile
+resources:
+  cpu: ""
+  memory: ""

@@ -1,0 +1,341 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "GitHub Copilot Agent — Invocations API",
+    "description": "A getting-started hosted agent that uses the GitHub Copilot SDK with the Azure AI AgentServer invocations protocol. Streams raw session events as Server-Sent Events (SSE).",
+    "version": "0.0.1"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8088",
+      "description": "Local development server"
+    }
+  ],
+  "paths": {
+    "/invocations": {
+      "post": {
+        "operationId": "createInvocation",
+        "summary": "Execute the agent",
+        "description": "Sends a user message to the GitHub Copilot agent and returns a streaming SSE response with session events.",
+        "parameters": [
+          {
+            "name": "agent_session_id",
+            "in": "query",
+            "required": false,
+            "description": "Session or conversation ID for grouping related invocations. The platform auto-generates one if omitted.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "x-agent-invocation-id",
+            "in": "header",
+            "required": false,
+            "description": "Platform-injected invocation ID. The container echoes this value back; if absent, a UUID is generated.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "x-agent-user-isolation-key",
+            "in": "header",
+            "required": false,
+            "description": "Platform-injected partition key for user-private state.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-agent-chat-isolation-key",
+            "in": "header",
+            "required": false,
+            "description": "Platform-injected partition key for conversation/shared state.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "traceparent",
+            "in": "header",
+            "required": false,
+            "description": "W3C Trace Context parent for distributed tracing.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tracestate",
+            "in": "header",
+            "required": false,
+            "description": "W3C Trace Context state.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "baggage",
+            "in": "header",
+            "required": false,
+            "description": "W3C Baggage for cross-service context propagation.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvocationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Streaming SSE response with session events.",
+            "headers": {
+              "x-agent-invocation-id": {
+                "required": true,
+                "description": "The invocation ID (echoed from the request header or generated).",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "x-agent-session-id": {
+                "required": true,
+                "description": "The session ID associated with this invocation.",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string",
+                  "description": "Server-Sent Events stream. Each `data:` line contains a JSON-encoded session event. The stream ends with an `event: done` message containing `invocation_id` and `session_id`."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request — missing or invalid `input` field.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invocations/{invocation_id}": {
+      "get": {
+        "operationId": "getInvocation",
+        "summary": "Retrieve invocation status or result",
+        "description": "Returns the status or result of a previously created invocation. Returns 404 if the invocation ID is unknown.",
+        "parameters": [
+          {
+            "name": "invocation_id",
+            "in": "path",
+            "required": true,
+            "description": "The invocation identifier returned by Create Invocation.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "x-agent-user-isolation-key",
+            "in": "header",
+            "required": false,
+            "description": "Platform-injected partition key for user-private state.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-agent-chat-isolation-key",
+            "in": "header",
+            "required": false,
+            "description": "Platform-injected partition key for conversation/shared state.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Invocation status or result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvocationStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Invocation not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invocations/{invocation_id}/cancel": {
+      "post": {
+        "operationId": "cancelInvocation",
+        "summary": "Cancel a running invocation",
+        "description": "Cancels a running invocation. Returns 404 if the invocation ID is unknown.",
+        "parameters": [
+          {
+            "name": "invocation_id",
+            "in": "path",
+            "required": true,
+            "description": "The invocation identifier to cancel.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "x-agent-user-isolation-key",
+            "in": "header",
+            "required": false,
+            "description": "Platform-injected partition key for user-private state.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-agent-chat-isolation-key",
+            "in": "header",
+            "required": false,
+            "description": "Platform-injected partition key for conversation/shared state.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cancellation acknowledged."
+          },
+          "404": {
+            "description": "Invocation not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/readiness": {
+      "get": {
+        "operationId": "healthCheck",
+        "summary": "Health / readiness probe",
+        "description": "Returns 200 when the container is ready to accept traffic.",
+        "responses": {
+          "200": {
+            "description": "Container is ready."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "InvocationRequest": {
+        "type": "object",
+        "required": [
+          "input"
+        ],
+        "properties": {
+          "input": {
+            "type": "string",
+            "description": "The user message or prompt to send to the Copilot agent."
+          }
+        }
+      },
+      "InvocationStatus": {
+        "type": "object",
+        "properties": {
+          "invocation_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The invocation identifier."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "completed",
+              "cancelled",
+              "failed"
+            ],
+            "description": "Current status of the invocation."
+          },
+          "result": {
+            "type": "object",
+            "description": "The invocation result (present when status is 'completed').",
+            "nullable": true
+          }
+        }
+      },
+      "SessionEvent": {
+        "type": "object",
+        "description": "A Copilot SDK session event delivered via SSE.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "The session event type (e.g. SESSION_IDLE, SESSION_ERROR, etc.)."
+          }
+        },
+        "additionalProperties": true
+      },
+      "StreamDoneEvent": {
+        "type": "object",
+        "description": "Final SSE event (event: done) signaling the stream has completed.",
+        "properties": {
+          "invocation_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The invocation identifier."
+          },
+          "session_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The session identifier."
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Human-readable error message."
+          }
+        }
+      }
+    }
+  }
+}
